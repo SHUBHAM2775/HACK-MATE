@@ -6,6 +6,7 @@ import { StageSelection } from "./components/StageSelection";
 import { StageDetail } from "./components/StageDetail";
 import { AntigravityGuide } from "./components/AntigravityGuide";
 import { store, Project } from "./lib/store";
+import { Loader2 } from "lucide-react";
 
 import { HowItWorks } from "./components/HowItWorks";
 import { Features } from "./components/Features";
@@ -30,6 +31,7 @@ function App() {
   const location = useLocation();
   const [user, setUser] = useState<User | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
+  const [isLoadingProject, setIsLoadingProject] = useState(false);
   const [projectData, setProjectData] = useState<any>({
     name: '',
     problem: '',
@@ -81,12 +83,17 @@ function App() {
     if (pathParts[1] === 'project' && pathParts[2]) {
       const id = pathParts[2];
       if (id !== projectId) {
+        setIsLoadingProject(true);
         store.getProjects().then(projects => {
           const project = projects.find(p => p.id === id);
           if (project) {
             setProjectId(id);
             setProjectData(project);
           }
+          setIsLoadingProject(false);
+        }).catch((err) => {
+          console.error("Failed to load project:", err);
+          setIsLoadingProject(false);
         });
       }
     }
@@ -194,10 +201,46 @@ function App() {
     navigate(`/project/${newId}`);
   };
 
+  // Loading Skeleton
+  const ProjectLoadingSkeleton = () => (
+    <div className="min-h-[80vh] flex flex-col items-center justify-center animate-in fade-in duration-500">
+      <Loader2 className="w-10 h-10 text-indigo-500 animate-spin mb-6" />
+      <div className="space-y-3 flex flex-col items-center">
+        <div className="h-6 w-48 bg-gray-200 dark:bg-gray-800 rounded-full animate-pulse"></div>
+        <div className="h-4 w-64 bg-gray-100 dark:bg-gray-800/50 rounded-full animate-pulse"></div>
+      </div>
+    </div>
+  );
+
+  const StageSelectionWrapper = () => {
+    const { projectId: pid } = useParams();
+    
+    // Show skeleton if loading or if we are still fetching the correct project
+    if (isLoadingProject || projectId !== pid) {
+      return <ProjectLoadingSkeleton />;
+    }
+
+    return (
+      <StageSelection
+        projectName={projectData.name || "Your Project"}
+        onSelectStage={(id) => navigate(`/project/${pid}/${id}`)}
+        onHome={() => navigate('/')}
+        onOpenResources={() => navigate('/resources')}
+        projectId={pid || ''}
+        project={projectData}
+      />
+    );
+  };
+
   // Helper for detail stage
   const StageDetailWrapper = () => {
     const { projectId: pid, stageId } = useParams();
     if (!stageId) return <Navigate to={`/project/${pid}`} />;
+
+    if (isLoadingProject || projectId !== pid) {
+      return <ProjectLoadingSkeleton />;
+    }
+
     return (
       <StageDetail
         stageId={stageId}
@@ -240,16 +283,7 @@ function App() {
             <ProjectSetup initialProblem={projectData.problem} onComplete={handleSetupComplete} onBack={() => navigate('/')} />
           } />
 
-          <Route path="/project/:projectId" element={
-            <StageSelection
-              projectName={projectData.name || "Your Project"}
-              onSelectStage={(id) => navigate(`/project/${projectId}/${id}`)}
-              onHome={() => navigate('/')}
-              onOpenResources={() => navigate('/resources')}
-              projectId={projectId || ''}
-              project={projectData}
-            />
-          } />
+          <Route path="/project/:projectId" element={<StageSelectionWrapper />} />
 
           <Route path="/project/:projectId/:stageId" element={<StageDetailWrapper />} />
           
