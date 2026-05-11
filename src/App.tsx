@@ -5,7 +5,7 @@ import { ProjectSetup } from "./components/ProjectSetup";
 import { StageSelection } from "./components/StageSelection";
 import { StageDetail } from "./components/StageDetail";
 import { AntigravityGuide } from "./components/AntigravityGuide";
-import { store, Project } from "./lib/store";
+import { store } from "./lib/store";
 import { Loader2 } from "lucide-react";
 
 import { HowItWorks } from "./components/HowItWorks";
